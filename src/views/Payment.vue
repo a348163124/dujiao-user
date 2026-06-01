@@ -915,7 +915,7 @@ const channelAmountLimitHint = (channel?: any) => {
   return ''
 }
 const selectedChannelAmountHint = computed(() => {
-  const channel = findChannelByID(selectedChannelId.value)
+  const channel = selectedChannel.value
   if (!channel) return ''
   if (!isChannelDisabledForAmount(channel)) return ''
   return channelAmountLimitHint(channel)
@@ -1145,7 +1145,7 @@ const loadLatestPayment = async () => {
     if (data && (data.pay_url || data.qr_code)) {
       cachedPayment.value = data
       paymentResult.value = data
-      selectedChannelId.value = data.channel_id || null
+      selectedChannelId.value = Number(data.channel_id) || null
       startPolling()
       startCountdown()
       // 对 redirect 模式自动打开支付链接
@@ -1318,7 +1318,7 @@ const performPayment = async () => {
     error.value = t('payment.orderExpired')
     return
   }
-  if (requiresOnlineChannel.value && cachedPayment.value && selectedChannelId.value && selectedChannelId.value === cachedPayment.value.channel_id) {
+  if (requiresOnlineChannel.value && cachedPayment.value && selectedChannelId.value && Number(selectedChannelId.value) === Number(cachedPayment.value.channel_id)) {
     paymentResult.value = cachedPayment.value
     openedPayWindow.value = false
     startPolling()
@@ -1337,7 +1337,7 @@ const performPayment = async () => {
         email: guestAuth.value.email,
         order_password: guestAuth.value.order_password,
         order_no: orderNoResolved.value,
-        channel_id: selectedChannelId.value,
+        channel_id: selectedChannelId.value || undefined,
       })
       paymentResult.value = response.data.data
       if (paymentResult.value?.pay_url || paymentResult.value?.qr_code) {
@@ -1350,8 +1350,8 @@ const performPayment = async () => {
         order_no: orderNoResolved.value,
         use_balance: useBalance.value,
       }
-      if (requiresOnlineChannel.value && selectedChannelId.value) {
-        payload.channel_id = selectedChannelId.value
+      if (requiresOnlineChannel.value) {
+        payload.channel_id = selectedChannelId.value || undefined
       }
       const response = await paymentAPI.create(payload)
       const created = response.data.data || {}
@@ -1456,7 +1456,7 @@ const resetPayment = () => {
 const restoreCachedPayment = () => {
   if (!cachedPayment.value) return
   paymentResult.value = cachedPayment.value
-  selectedChannelId.value = cachedPayment.value.channel_id || null
+  selectedChannelId.value = Number(cachedPayment.value.channel_id) || null
   openedPayWindow.value = false
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
@@ -1607,7 +1607,7 @@ watch(
   () => [channels.value, expectedOnlinePayCents.value, requiresOnlineChannel.value],
   () => {
     if (!selectedChannelId.value) return
-    const selected = findChannelByID(selectedChannelId.value)
+    const selected = selectedChannel.value
     if (!selected || isChannelDisabledForAmount(selected)) {
       selectedChannelId.value = null
     }

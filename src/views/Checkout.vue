@@ -266,7 +266,7 @@
                   :title="isChannelDisabledForAmount(channel) ? channelAmountLimitHint(channel) : ''"
                   @click="handleSelectChannel(channel)"
                   class="text-left border rounded-lg p-2.5 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
-                  :class="selectedChannelId === channel.id && !isChannelDisabledForAmount(channel) ? 'theme-selected-surface' : 'theme-interactive-surface'">
+                  :class="selectedChannelId === Number(channel.id) && !isChannelDisabledForAmount(channel) ? 'theme-selected-surface' : 'theme-interactive-surface'">
                   <div class="flex items-center gap-2">
                     <img v-if="channel.icon" :src="getImageUrl(channel.icon)" loading="lazy" class="h-5 w-5 rounded object-contain shrink-0" />
                     <div class="text-sm theme-text-primary font-medium truncate">{{ channel.name }}</div>
@@ -472,13 +472,16 @@ const channelAmountLimitHint = (channel?: any) => {
   return ''
 }
 
+const selectedChannel = computed(() => paymentChannels.value.find((item: any) => Number(item?.id) === Number(selectedChannelId.value)) || null)
+
 const handleSelectChannel = (channel?: any) => {
   if (!channel || isChannelDisabledForAmount(channel)) return
-  selectedChannelId.value = Number(channel.id) || null
+  const id = Number(channel.id)
+  selectedChannelId.value = Number.isFinite(id) && id > 0 ? id : null
 }
 
 const selectedChannelAmountHint = computed(() => {
-  const channel = paymentChannels.value.find((item: any) => Number(item?.id) === Number(selectedChannelId.value))
+  const channel = selectedChannel.value
   if (!channel) return ''
   if (!isChannelDisabledForAmount(channel)) return ''
   return channelAmountLimitHint(channel)
@@ -1184,7 +1187,7 @@ watch(
   () => [paymentChannels.value, expectedOnlinePayCents.value, requiresOnlineChannel.value],
   () => {
     if (!selectedChannelId.value) return
-    const selected = paymentChannels.value.find((item: any) => Number(item?.id) === Number(selectedChannelId.value))
+    const selected = selectedChannel.value
     if (!selected || isChannelDisabledForAmount(selected)) {
       selectedChannelId.value = null
     }
